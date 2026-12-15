@@ -4,11 +4,11 @@ primary_region = "iad"
 [env]
   SUPABASE_ORIGENS = "https://hptjraqoapkglzkvenka.supabase.co wss://hptjraqoapkglzkvenka.supabase.co"
 
-# Uma maquina minima, que desliga sem visitas.
+# Uma maquina minima, suspensa sem visitas. "suspend" retoma em cerca de 1 s; "stop" levou de 2 a 58 s nos testes.
 [http_service]
   internal_port = 8080
   force_https = true
-  auto_stop_machines = "stop"
+  auto_stop_machines = "suspend"
   auto_start_machines = true
   min_machines_running = 0
 
