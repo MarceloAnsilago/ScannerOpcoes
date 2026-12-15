@@ -30,6 +30,7 @@ python -m plataforma.publicar --fonte simulador
 
 O validador tenta ler, escrever e escutar sem permissão e mede o tempo do Realtime. Só siga se terminar com "Tudo certo".
 O simulador roda no seu computador: ao fechar, o site mostra "Sem sinal".
+Não o deixe ligado o mês todo: com 3 ativos, ele sozinho pode passar dos 2 milhões de mensagens do plano gratuito.
 
 ## 3. Site no Fly.io
 
@@ -45,7 +46,10 @@ flyctl deploy --remote-only --ha=false
 node dev/testar_site.mjs https://NOME.fly.dev
 ```
 
-A máquina é a menor disponível, em São Paulo, e desliga sem visitas. Ligada o mês inteiro custaria cerca de US$ 3,54 mais tráfego.
+Se o deploy avisar que não reservou IP, rode `flyctl ips allocate-v4 --shared` e `flyctl ips allocate-v6`, ambos sem custo.
+
+A máquina é a menor disponível, em Ashburn (o Fly.io não aceita mais São Paulo), e desliga sem visitas. Ligada o mês
+inteiro custaria cerca de US$ 2,19 mais tráfego. As cotações vão direto do Supabase para o navegador.
 A geração do site falha se a chave configurada não for a publicável.
 
 ## Dados reais

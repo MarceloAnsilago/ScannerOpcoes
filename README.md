@@ -34,7 +34,8 @@ Os resultados são gravados em `MQL5/Files/ScannerCapitalProtegido/`.
 
 ## Plataforma online
 
-A grade mostra calls e puts por vencimento e atualiza sozinha. Passos em `docs/PUBLICACAO.md`.
+A grade mostra calls e puts por vencimento e atualiza sozinha. Versão publicada, só com dados
+simulados e acesso restrito: https://grade-opcoes.fly.dev. Passos em `docs/PUBLICACAO.md`.
 
 ![Grade com preços simulados](docs/telas/desktop-simulado.png)
 

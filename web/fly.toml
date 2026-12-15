@@ -1,5 +1,5 @@
 app = "grade-opcoes"
-primary_region = "gru"
+primary_region = "iad"
 
 [env]
   SUPABASE_ORIGENS = "https://hptjraqoapkglzkvenka.supabase.co wss://hptjraqoapkglzkvenka.supabase.co"
