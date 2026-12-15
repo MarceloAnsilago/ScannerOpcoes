@@ -8,7 +8,7 @@ from collections import Counter
 from .fila import Fila
 from .fontes import Fonte
 from .modelo import Cotacao, classificar, iso
-from .publicador import VERSAO_CONTRATO, FalhaPublicacao, Publicador
+from .publicador import VERSAO_CONTRATO, FalhaPermanente, FalhaPublicacao, Publicador
 
 
 class Coletor:
@@ -63,34 +63,37 @@ class Coletor:
     def estado_fonte(self, pulso: int) -> dict:
         return {"coletor": self.id, "fonte": self.fonte.nome, "sessao": self.sessao, "pulso": pulso,
                 "conectado": bool(self.conectado), "ultima_leitura_em": iso(self.ultima_leitura_ms),
-                "simbolos": len(self.simbolos), "descartadas": self.fila.situacao()["descartadas"]}
+                "simbolos": len(self.simbolos)}
 
 
 class Despachante:
     """Envia lotes com espera exponencial. Reenvio e seguro: o destino e idempotente."""
 
-    def __init__(self, coletor: Coletor, publicador: Publicador, maximo: int = 500, intervalo: float = 2.0,
-                 espera_max: float = 60.0):
-        self.coletor, self.publicador, self.maximo = coletor, publicador, maximo
+    def __init__(self, coletor: Coletor, publicador: Publicador, catalogo=(), maximo: int = 500,
+                 intervalo: float = 3.0, espera_max: float = 60.0):
+        self.coletor, self.publicador, self.catalogo, self.maximo = coletor, publicador, list(catalogo), maximo
         self.intervalo, self.espera_max = intervalo, espera_max
         self.pulso, self.falhas_seguidas, self.contagem = 0, 0, Counter()
+        self.catalogo_enviado, self.erro = not self.catalogo, None
         self._parar, self._thread = threading.Event(), None
 
     def despachar(self) -> bool:
-        atuais, historico = self.coletor.fila.lote(self.maximo)
-        self.pulso += 1
-        lote = {"versao": VERSAO_CONTRATO, "fonte": self.coletor.estado_fonte(self.pulso),
-                "cotacoes": atuais, "historico": [d for _, d in historico]}
         try:
-            self.publicador.publicar(lote)
+            if not self.catalogo_enviado:
+                for i in range(0, len(self.catalogo), 1000):
+                    self.publicador.publicar_catalogo(self.coletor.id, self.catalogo[i:i + 1000])
+                self.catalogo_enviado = True
+            itens = self.coletor.fila.lote(self.maximo)
+            self.pulso += 1
+            r = self.publicador.publicar({"versao": VERSAO_CONTRATO, "fonte": self.coletor.estado_fonte(self.pulso),
+                                          "cotacoes": itens})
         except FalhaPublicacao:
             self.falhas_seguidas += 1
             self.contagem["falhas"] += 1
             return False
-        self.coletor.fila.confirmar(atuais, [i for i, _ in historico])
+        self.coletor.fila.confirmar(itens)
         self.falhas_seguidas = 0
-        self.contagem["lotes"] += 1
-        self.contagem["cotacoes"] += len(atuais)
+        self.contagem.update(lotes=1, cotacoes=len(itens), desconhecidas=len(r["desconhecidas"]))
         return True
 
     def espera(self) -> float:
@@ -99,7 +102,11 @@ class Despachante:
     def iniciar(self) -> None:
         def rodar():
             while not self._parar.is_set():
-                self.despachar()
+                try:
+                    self.despachar()
+                except FalhaPermanente as e:
+                    self.erro = str(e)      # quem chamou decide; insistir nao resolve
+                    return
                 self._parar.wait(self.espera())
         self._thread = threading.Thread(target=rodar, name="despachante", daemon=True)
         self._thread.start()
@@ -107,4 +114,4 @@ class Despachante:
     def parar(self) -> None:
         self._parar.set()
         if self._thread:
-            self._thread.join(timeout=15)
+            self._thread.join(timeout=20)

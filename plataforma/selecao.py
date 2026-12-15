@@ -59,5 +59,15 @@ def selecionar(pares: list[Par], ativos: list[str], por_ativo: int, faixa_pct: f
     return escolhidos
 
 
+def selecionar_grade(pares: list[Par], ativos: list[str], vencimentos: int, strikes: int) -> list[Par]:
+    """Para exibicao: os strikes mais proximos em cada um dos primeiros vencimentos."""
+    saida = []
+    for a in ativos:
+        do_ativo = [p for p in pares if p.ativo == a and p.distancia >= 0]
+        for v in sorted({p.vencimento for p in do_ativo})[:vencimentos]:
+            saida += selecionar([p for p in do_ativo if p.vencimento == v], [a], strikes * 2, 0)
+    return saida
+
+
 def simbolos(pares: list[Par]) -> list[str]:
     return list(dict.fromkeys(s for p in pares for s in (p.put, p.call)))

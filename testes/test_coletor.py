@@ -7,17 +7,18 @@ import pytest
 from plataforma.coletor import Coletor, Despachante
 from plataforma.fila import Fila
 from plataforma.modelo import Cotacao, classificar
+from plataforma.publicador import FalhaPermanente
 from plataforma.simulador import FonteSimulada, ServidorSimulado
 
 NOMES = ["A", "B", "C"]
 
 
-def montar(prob=0.0, nomes=NOMES, **fila):
+def montar(prob=0.0, nomes=NOMES, catalogo=(), **fila):
     fonte = FonteSimulada(prob_mudanca=prob)
     fonte.assinar(nomes)
     col = Coletor(fonte, Fila(**fila), nomes, agora_ms=lambda: fonte.relogio)
     srv = ServidorSimulado()
-    return fonte, col, srv, Despachante(col, srv)
+    return fonte, col, srv, Despachante(col, srv, catalogo)
 
 
 def mexer(fonte, nome, **campos):
@@ -92,13 +93,14 @@ def test_reenvio_apos_resposta_perdida_e_idempotente():
     col.ciclo()
     srv.perder_resposta = 1
     assert not d.despachar()
-    assert len(srv.historico) == 3 and col.fila.situacao()["atual"] == 3
+    gravado = dict(srv.atual)
+    assert len(gravado) == col.fila.pendentes() == 3
     assert d.despachar()
-    assert len(srv.historico) == 3 and col.fila.situacao()["atual"] == col.fila.situacao()["historico"] == 0
+    assert srv.atual == gravado and col.fila.pendentes() == 0
 
 
-def test_queda_longa_da_rede_coalesce_o_atual_e_limita_o_historico():
-    fonte, col, srv, d = montar(limite_historico=50)
+def test_queda_longa_da_rede_mantem_so_o_mais_novo():
+    fonte, col, srv, d = montar()
     srv.falhar_antes = 5
     for i in range(100):
         fonte.avancar(1000)
@@ -106,29 +108,49 @@ def test_queda_longa_da_rede_coalesce_o_atual_e_limita_o_historico():
         col.ciclo()
         if i % 20 == 0:
             assert not d.despachar()
-    s = col.fila.situacao()
-    assert s == {"atual": 3, "historico": 50, "descartadas": 52}
-    assert d.despachar() and srv.atual["A"]["bid"] == 100.0 and srv.fonte["descartadas"] == 52
+    assert col.fila.pendentes() == 3
+    assert d.despachar() and srv.atual["A"]["bid"] == 100.0
+
+
+def test_catalogo_vai_antes_das_cotacoes_e_so_uma_vez():
+    _, col, srv, d = montar(catalogo=[{"simbolo": "A"}])
+    col.ciclo()
+    srv.falhar_antes = 1
+    assert not d.despachar() and list(srv.catalogo) == ["A"]
+    srv.catalogo.clear()
+    assert d.despachar() and not srv.catalogo
+
+
+def test_falha_permanente_para_o_envio_e_preserva_a_fila():
+    _, col, _, _ = montar()
+    col.ciclo()
+
+    class Recusa:
+        def publicar(self, lote):
+            raise FalhaPermanente("HTTP 403")
+    d = Despachante(col, Recusa(), intervalo=0.01)
+    d.iniciar()
+    d.parar()
+    assert d.erro == "HTTP 403" and col.fila.pendentes() == 3
 
 
 def test_espera_exponencial_com_teto():
     _, _, srv, d = montar()
     srv.falhar_antes = 12
     esperas = [(d.despachar(), d.espera())[1] for _ in range(12)]
-    assert esperas[:4] == [4, 8, 16, 32] and esperas[-1] == 60
-    assert d.despachar() and d.espera() == 2
+    assert esperas[:4] == [6, 12, 24, 48] and esperas[-1] == 60
+    assert d.despachar() and d.espera() == 3
 
 
 def test_confirmacao_nao_apaga_cotacao_mais_nova():
     fonte, col, srv, d = montar()
     col.ciclo()
-    atuais, hist = col.fila.lote(100)
+    enviadas = col.fila.lote(100)
     fonte.avancar(1000)
     mexer(fonte, "A", bid=8.0, ask=8.1)
     col.ciclo()
-    col.fila.confirmar(atuais, [i for i, _ in hist])
-    restante, _ = col.fila.lote(100)
-    assert [(q["simbolo"], q["bid"]) for q in restante] == [("A", 8.0)]
+    col.fila.confirmar(enviadas)
+    assert [(q["simbolo"], q["bid"]) for q in col.fila.lote(100)] == [("A", 8.0)]
 
 
 def test_lotes_respeitam_o_maximo():
@@ -136,8 +158,8 @@ def test_lotes_respeitam_o_maximo():
     fonte, col, srv, d = montar(nomes=nomes)
     col.ciclo()
     tamanhos = []
-    while col.fila.situacao()["atual"]:
-        tamanhos.append(len(col.fila.lote(500)[0]))
+    while col.fila.pendentes():
+        tamanhos.append(len(col.fila.lote(500)))
         d.despachar()
     assert tamanhos == [500, 500, 200] and len(srv.atual) == 1200
 
@@ -148,7 +170,7 @@ def test_reinicio_preserva_fila_e_sessao_cresce(tmp_path):
     col.fila.fechar()
     fonte.relogio -= 3_600_000     # relogio do PC recuou
     col2 = Coletor(fonte, Fila(tmp_path / "f.db"), NOMES, agora_ms=lambda: fonte.relogio)
-    assert col2.sessao > col.sessao and col2.fila.situacao()["historico"] == 3
+    assert col2.sessao > col.sessao and col2.fila.pendentes() == 3
     srv.atual["A"] = {"simbolo": "A", "sessao": col.sessao, "seq": 999, "bid": 1}
     col2.ciclo()
     Despachante(col2, srv).despachar()
@@ -182,10 +204,9 @@ def test_carga_simulada_converge():
             srv.falhar_antes = i % 3 == 0
             srv.perder_resposta = i % 4 == 0
         d.despachar()
-    while sum(col.fila.situacao().values()):
+    while col.fila.pendentes():
         d.despachar()
     assert all(srv.atual[s]["bid"] == fonte.estado[s].bid for s in nomes)
-    assert len(srv.historico) == col.contagem["enfileiradas"]
 
 
 @pytest.mark.parametrize("bid,ask,ultimo,tick,conectado,esperado", [

@@ -74,9 +74,13 @@ class ServidorSimulado:
 
     def __init__(self):
         self.atual: dict[str, dict] = {}
-        self.historico: dict[tuple, dict] = {}
+        self.catalogo: dict[str, dict] = {}
         self.fonte: dict | None = None
         self.chamadas, self.falhar_antes, self.perder_resposta = 0, 0, 0
+
+    def publicar_catalogo(self, coletor: str, itens: list[dict]) -> int:
+        self.catalogo |= {i["simbolo"]: i for i in itens}
+        return len(itens)
 
     def publicar(self, lote: dict) -> dict:
         self.chamadas += 1
@@ -89,12 +93,10 @@ class ServidorSimulado:
             if a is None or (q["sessao"], q["seq"]) > (a["sessao"], a["seq"]):
                 self.atual[q["simbolo"]] = q
                 aceitas += 1
-        for q in lote["historico"]:
-            self.historico.setdefault((q["simbolo"], q["sessao"], q["seq"]), q)
         f = lote["fonte"]
         if self.fonte is None or (f["sessao"], f["pulso"]) > (self.fonte["sessao"], self.fonte["pulso"]):
             self.fonte = f
         if self.perder_resposta:
             self.perder_resposta -= 1
             raise FalhaPublicacao("resposta perdida depois de gravar")
-        return {"aceitas": aceitas, "ignoradas": len(lote["cotacoes"]) - aceitas}
+        return {"aceitas": aceitas, "ignoradas": len(lote["cotacoes"]) - aceitas, "desconhecidas": []}

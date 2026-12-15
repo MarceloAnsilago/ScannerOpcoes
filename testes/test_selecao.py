@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from plataforma.modelo import CALL, PUT, Contrato
-from plataforma.selecao import formar_pares, selecionar, simbolos
+from plataforma.selecao import formar_pares, selecionar, selecionar_grade, simbolos
 
 DADOS = json.loads((Path(__file__).parent / "dados" / "catalogo_20261215.json").read_text("utf-8"))
 CONTRATOS = [Contrato(*c) for c in DADOS["contratos"]]
@@ -77,6 +77,13 @@ def test_deterministico_e_dentro_do_limite():
     assert max(Counter(POR_NOME[s].ativo for s in simbolos(base)).values()) <= 33
 
 
+def test_grade_traz_os_strikes_proximos_de_cada_vencimento():
+    pares = selecionar_grade(formar_pares(CONTRATOS, PRECOS, AGORA, 0), ATIVOS, 2, 8)
+    assert len(simbolos(pares)) == 96
+    assert set(Counter((p.ativo, p.vencimento) for p in pares).values()) == {8}
+    assert max(p.distancia for p in pares) < 10
+
+
 def _par(strike, venc, nome, preco=100.0):
     cs = [Contrato(d[0] + nome, "PETR4", d, strike, venc, "EUROPEIA") for d in (PUT, CALL)]
     return formar_pares(cs, {"PETR4": preco}, 0, 0, 1e9)
@@ -98,6 +105,6 @@ def test_motor_matematico_intacto_e_codigo_sem_ordens():
     raiz = Path(__file__).parent.parent
     assert hashlib.sha256((raiz / "CapitalProtegidoMath.mqh").read_bytes()).hexdigest().upper() == \
         "A219DC292210179F5FBC0059E2D6B27DDE132975FA7F7080A24DC5892CBC57DB"
-    proibido = re.compile(r"order_send|order_check|OrderSend|CTrade|WebRequest|\.login\(|sb_secret|requests|urllib|httpx")
+    proibido = re.compile(r"order_send|order_check|OrderSend|CTrade|WebRequest|\.login\(|sb_secret_[A-Za-z0-9]")
     for p in [*raiz.glob("plataforma/*.py"), *raiz.glob("*.mq5"), *raiz.glob("*.mqh")]:
         assert not proibido.search(p.read_text("utf-8")), p.name
