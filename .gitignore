@@ -14,8 +14,8 @@
 *.db
 *.sqlite
 *.sqlite3
-data/
-dados/
+/data/
+/dados/
 backups/
 
 # Evidencias e pacotes gerados
@@ -24,6 +24,7 @@ pacote_vps*/
 
 # Notas de operacao com detalhes da maquina local
 SC*_OPERACAO_*.txt
+docs/*_LOCAL.md
 
 # Segredos e configuracoes locais
 .env
