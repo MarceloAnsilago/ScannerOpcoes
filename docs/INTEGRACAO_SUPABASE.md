@@ -1,6 +1,6 @@
-# Integração com o Supabase — proposta preliminar
+# Integração com o Supabase
 
-Nada foi conectado nem criado no Supabase. Não há código de rede no protótipo.
+Passos de instalação em `docs/PUBLICACAO.md`.
 
 ## O que aproveitar de LsCotacoes
 
@@ -16,39 +16,36 @@ Nada foi conectado nem criado no Supabase. Não há código de rede no protótip
 
 ## Contrato
 
-O esquema está em `sql/001_esquema_preliminar.sql`, testado só em PostgreSQL local
-(`sql/testar_local.mjs`). O coletor chama a função `publicar_lote` com:
+O esquema está em `sql/001_esquema.sql`, testado em PostgreSQL local (`npm run test:sql`, em `web`). O coletor chama a função `publicar_lote` com:
 
 ```json
 {
-  "versao": 1,
-  "fonte": {"coletor": "vps", "fonte": "MT5", "sessao": 1797427800000, "pulso": 42, "conectado": true,
-            "ultima_leitura_em": "2026-12-16T13:30:00.000Z", "simbolos": 99, "descartadas": 0},
+  "versao": 2,
+  "fonte": {"coletor": "mt5", "fonte": "MT5", "sessao": 1797427800000, "pulso": 42, "conectado": true,
+            "ultima_leitura_em": "2026-12-16T13:30:00.000Z", "simbolos": 99},
   "cotacoes": [{"simbolo": "PETRL390", "sessao": 1797427800000, "seq": 7, "bid": 1.23, "ask": 1.25, "ultimo": 1.24,
-                "volume_ultimo": 100, "tick_em": "…Z", "lida_em": "…Z", "oferta": "COMPRA_E_VENDA"}],
-  "historico": []
+                "volume_ultimo": 100, "tick_em": "…Z", "lida_em": "…Z", "oferta": "COMPRA_E_VENDA"}]
 }
 ```
 
 Resposta: `{"aceitas": 1, "ignoradas": 0, "desconhecidas": []}`.
 
 - **Incremental:** só entra no lote o que mudou. Tick novo com preço igual é confirmado no máximo a cada 30 s.
-- **Em lote:** até 500 itens, a cada 2 a 5 s.
+- **Em lote:** até 500 itens, a cada 3 s.
 - **Idempotente:** vale o maior par `(sessao, seq)` por símbolo. Reenviar ou chegar fora de ordem não muda o resultado.
+- **Real e simulado:** o ambiente vem do cadastro do coletor no banco, nunca do lote. As chaves e os canais são separados.
 - **Ausência:** `null` significa sem preço; nunca zero.
 - **Frescor:** a tela só trata preços como vivos se `fonte` estiver conectada e com leitura recente.
-- **Falha transitória:** rede, 429 e 5xx são reenviados com espera de 4, 8, 16 s, até 60 s.
-- **Falha permanente:** outros 4xx devem parar o envio e gerar alerta. Ainda não implementado.
+- **Falha transitória:** rede, 429 e 5xx são reenviados com espera de 6, 12, 24 s, até 60 s.
+- **Falha permanente:** outros 4xx param o envio e encerram o coletor com a mensagem de erro.
 
 ## Fila local
 
-SQLite em arquivo. Para o preço atual, guarda só a versão mais nova de cada símbolo. O histórico tem teto:
-ao passar dele, descarta o mais antigo e informa quantos perdeu. A coleta nunca espera a rede.
+SQLite em arquivo. Para o preço atual, guarda só a versão mais nova de cada símbolo. A coleta nunca espera a rede.
 
 ## Atual e histórico separados
 
 - **Supabase:** cotação atual e, no máximo, histórico resumido por minuto.
-- **Computador da coleta:** histórico completo, em arquivo.
 
 ## Consumo do plano gratuito
 
