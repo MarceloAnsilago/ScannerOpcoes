@@ -1,0 +1,105 @@
+SC-05 — instalação para 03/12/2026
+
+Este documento substitui os parâmetros operacionais de INSTALACAO_VPS.txt.
+As hipóteses financeiras e a interpretação informativa daquele documento continuam
+válidas. O scanner não envia ordens, não usa DLLs e não depende de Python.
+
+1. INSTALAR
+No MT5 da VPS: Arquivo > Abrir pasta de dados.
+Copiar ScannerCapitalProtegido.ex5 e os dois presets para
+MQL5/Experts/scaner opçoes. Os fontes MQ5/MQH são opcionais para execução.
+Os diagnósticos são opcionais e devem ser executados separadamente do scanner.
+Não copiar contas, senhas, configurações globais ou arquivos de outros projetos.
+Não substituir arquivos nem gráficos da MT5 Strategy Factory.
+
+2. COMEÇAR PELO REDUZIDO
+Abrir um gráfico NOVO dedicado, por exemplo PETR4, e anexar UMA instância de
+ScannerCapitalProtegido. No Navegador, usar Atualizar se necessário.
+Em Parâmetros de entrada > Abrir/Carregar, selecionar
+ScannerCapitalProtegido_REDUZIDO_20261203.set.
+Confirmar versão 1.11 e SC_BUILD=SC05-20261202-1.11 na aba Experts.
+Confirmar CPTests PASS, compilação correspondente e novo arquivo de eventos.
+Não usar o preset antigo ScannerCapitalProtegido_20261203.set para SC-05:
+ele conserva os parâmetros anteriores para rastreabilidade.
+
+REDUZIDO: PETR4 e BOVA11; prazo de 1 a 14 dias; no máximo 100 símbolos
+planejados incluindo subjacentes; 15 segundos entre inícios de ciclos como alvo.
+Na amostra de 02/12 foram planejados 98 símbolos e 48 pares completos.
+COMPLETO: BOVA11,PETR4,VALE3,ITUB4,BBAS3; prazo de 1 a 120 dias; no máximo
+500 símbolos planejados incluindo os cinco subjacentes; intervalo inicial de 15 s.
+O limite é repartido entre os ativos, em pares completos; vencimentos mais próximos
+têm prioridade. COMPLETO designa a lista de ativos, não cobertura de todas as opções.
+
+Ambos: timer de 500 ms; até 25 pares por chamada; orçamento de 5 ms entre
+operações; até duas verificações/seleções de símbolos por segundo.
+Uma chamada individual nativa pode exceder o orçamento. As durações são medidas.
+A lista de seleção é preparada ANTES de iniciar os ciclos. Com 500 símbolos,
+essa fase pode levar cerca de 4 a 6 minutos, além da catalogação. No reduzido,
+aproximadamente um minuto. Não confundir preparação com congelamento:
+a interface precisa responder e o contador preparados deve avançar.
+
+3. CONFIRMAR COLETA
+Na pasta MQL5/Files/ScannerCapitalProtegido, procurar os arquivos da NOVA execução.
+Eventos: INICIALIZACAO com build/ativos/limite, CATALOGO_FIM, ASSINATURAS_FIM,
+depois CICLO. Resumo TXT atualizado aproximadamente a cada minuto.
+O resumo registra símbolos planejados/preparados, total selecionado NO TERMINAL,
+falhas de seleção, tempo médio/máximo do OnTimer e dos ciclos, e máximos das
+chamadas de seleção, leitura de tick e gravação de linha.
+Os tempos do ciclo incluem os intervalos entre lotes; OnTimer mede o trabalho real.
+Se o ciclo ficar demorado, o intervalo efetivo aumenta, até 300 segundos para
+a parcela adaptativa. Isso não relaxa a idade máxima de 30 s nem a diferença
+máxima de 5 s entre as três pernas. Uma cotação incompatível é rejeitada.
+As propriedades contratuais ficam em cache após a preparação, renovadas a cada
+catalogação (30 minutos). Alterações contratuais intradiárias podem exigir nova
+catalogação/reinicialização; metadados incompletos são rejeitados pelo motor.
+Vencidos e pares fora do prazo não participam da coleta de preços.
+
+4. CARGA HERDADA DA OBSERVAÇÃO DO MERCADO
+O limite do scanner não remove automaticamente seleções preexistentes do terminal.
+O MT5 permite no máximo 5.000 símbolos na Observação do Mercado.
+Se o total do terminal estiver próximo disso, não usar "Mostrar todos" nem
+iniciar novas instâncias. Primeiro reduzir as seleções de opções não utilizadas,
+preservando gráficos, posições e ordens. Não aplicar limpeza indiscriminada.
+Na investigação local SC-05 foi feita manutenção pontual, com lista anterior salva;
+isso não é rotina do EA e não será repetido automaticamente na VPS.
+Não executar LimparSelecoesSC05.py na VPS: é artefato de investigação local.
+Fonte oficial: https://www.metatrader5.com/en/terminal/help/trading/market_watch
+
+5. ARQUIVOS E DISCO
+CSV UTF-8, separado por ponto e vírgula, decimais com ponto.
+FileFlush a cada CINCO segundos; encerramento normal descarrega/fecha os arquivos.
+O resumo TXT continua a cada minuto. Interrupção abrupta pode perder dados ainda
+em buffer. Nenhum leitor externo deve bloquear o escritor.
+Rotação a cada 20 MB e cota de detalhes de 512 MB por data local, acumulada entre
+execuções. Resumo/eventos têm seus próprios limites. Não há exclusão automática.
+CSV de oportunidades/próximas do equilíbrio só aparece quando há registros.
+Zero oportunidades com preços antigos é esperado e não prova falha matemática.
+ValidarCSV.py é opcional para conferir estrutura dos arquivos; o EA é nativo.
+
+6. DURANTE O PREGÃO DE 03/12/2026
+Conferir conexão, interface responsiva, avanço dos ciclos e timestamps recentes.
+SEM_TICK persistente exige investigar sincronização/feed/capacidade de seleção.
+Não inferir cobertura a partir apenas do número de opções catalogadas.
+Book permanece desativado nos dois presets; liquidez não observada é desconhecida.
+Se habilitado manualmente, book é apenas amostral de candidatos, sem garantia
+de quantidade suficiente nem de execução simultânea.
+Não foi homologado comportamento com mercado aberto sem evidência de pregão.
+Manter a VPS, o MT5 e o gráfico ativos durante toda a sessão. Desconectar RDP
+sem encerrar o terminal/sessão. Verificar fuso, energia e espaço livre na VPS.
+Não foram configurados login automático, serviços, reinícios ou tarefas agendadas.
+
+7. ENCERRAR OU TROCAR PRESET
+No gráfico dedicado: Alt+X (Lista de Expert Advisors), selecionar APENAS
+ScannerCapitalProtegido e Remover. Confirmar ENCERRAMENTO no CSV/log.
+Não finalizar à força o terminal para trocar preset. Se a interface congelar,
+aguardar/revisar a carga de seleção; não considerar a instalação estável.
+F7 permite trocar o preset; isso reinicializa a execução e cria novos arquivos.
+Para novo teste de estabilidade, contar 15 minutos após ASSINATURAS_FIM,
+sem consultas históricas concorrentes e sem mudar entradas nesse intervalo.
+
+8. HISTÓRICO
+Com o teste de estabilidade já encerrado, usar DiagnosticoHistoricoSC01 em OUTRO
+gráfico dedicado. Amostra padrão BOVAR68,BOVAR70. Aguardar FIM no CSV histórico.
+Chamadas nativas podem aguardar sincronização; a sonda nunca roda no scanner.
+Remover somente a sonda depois da conclusão. Candles/ticks são amostras limitadas,
+não extremos de toda a base nem prova de disponibilidade durante o pregão.

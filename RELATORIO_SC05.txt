@@ -1,0 +1,194 @@
+SC-05 — estabilidade operacional e preparação para 03/12/2026
+Build entregue: SC05-20261202-1.11 / versão 1.11.
+Este relatório e INSTALACAO_VPS_SC05.txt atualizam a entrega SC-04.
+
+1. RESULTADO DO ENSAIO REDUZIDO
+Teste contínuo concluído por cronômetro monotônico: 901,3436065 segundos.
+Janela: 02/12/2026 21:45:37 até 22:00:38, UTC-3.
+Registro original em UTC: 03/12/2026 00:45:37.2425925Z a 01:00:38.5960467Z.
+Execução nativa: 1796247841_130652731570823994. Processo 8408, sem reinício.
+PETR4 e BOVA11; 98 símbolos planejados/preparados; 48 pares; prazo de 1 a 14 dias.
+
+179 amostras de recursos durante a janela, aproximadamente uma a cada 5 s:
+- Zero amostras sem resposta da interface.
+- 60 ciclos na janela; média de 498,93 ms; máximo de 516 ms.
+- Maior intervalo observado entre ciclos: 15 s. Sem lacunas ou interrupções.
+- CPU média do processo: 10,09% de UM núcleo lógico, equivalente a 0,42% da
+  capacidade da máquina com 24 processadores lógicos. Pico amostral: 57,88% de
+  um núcleo. São métricas do terminal inteiro, não exclusivamente do EA.
+- Memória de trabalho: início 402.522.112 bytes; fim 403.636.224 bytes;
+  mínimo 402.444.288; máximo 404.279.296 bytes. Variação final: cerca de 1,1 MB.
+- Zero eventos de desconexão, falha de seleção ou encerramento dentro da janela.
+- Duas trocas de abas na interface foram observadas com sucesso durante o teste.
+  Duração total da ferramenta (entrada + captura): 1.592 e 1.473 ms; não é
+  medição isolada da latência interna do MT5.
+- O resumo próximo ao término registrou OnTimer médio abaixo de 0,1 ms e máximo
+  de 10,304 ms desde a inicialização, incluindo catalogação/preparação.
+  Ciclo inclui espera entre lotes; OnTimer mede o trabalho da chamada.
+
+Crescimento de conteúdo CSV pelos timestamps da janela: 38.220 bytes de
+cotações e 6.280 bytes de eventos. Catálogo já concluído antes do ensaio.
+O contador por enumeração da pasta variou 677.430 bytes: inclui atualização
+tardia de metadados de arquivos abertos. Não usar esse contador isoladamente
+como medida de taxa de escrita. O resumo é sobrescrito, não acumulado.
+Evidências brutas e cálculo: recursos.csv, ensaio_15min.json,
+estabilidade_resultado.json, provas_interface.json e CSVs da execução.
+
+O EX5 testado possui SHA-256:
+6FCB6BE65B999993DC2C2848F1160254702BF9415D814B02A89CE32ED7AF2BDE
+Não recompilar outro binário e atribuir-lhe esse ensaio. A identificação da build
+e a compilação de 02/12/2026 21:43:38 constam no log nativo e em eventos/resumo.
+CPTests nativo: PASS, falhas=0. Motor MQH preservado byte a byte; os 2.000 testes
+matemáticos .NET anteriormente aprovados não foram refeitos nem substituídos.
+
+2. INVESTIGAÇÃO DO CONGELAMENTO
+Estado legado confirmado: 5.000 símbolos selecionados, dos quais 4.894 opções
+dos cinco ativos. A versão antiga tentava coletar 3.055 pares, aproximadamente
+6.110 opções mais cinco subjacentes, acima da capacidade da lista.
+O fonte original chamava SymbolSelect em cada coleta, inclusive para símbolos
+já selecionados. A pequena correção SC-04 em disco não tinha recarga confirmada.
+O terminal antigo consumia aproximadamente um núcleo inteiro e alternava
+Responding=false; a interface apresentou a janela fantasma "Não está respondendo".
+Os ciclos e arquivos continuavam avançando, portanto não era paralisação total do EA.
+
+Conclusão operacional: saturação da Observação do Mercado, agravada por solicitações
+repetidas de seleção, é o fator principal sustentado pelo código e pelas medições.
+O limite de 5.000 é documentado oficialmente. Não foi capturada pilha interna do
+MT5: não se atribui com certeza absoluta a espera a uma única chamada da plataforma.
+Não se realizou teste destrutivo de reintrodução deliberada de 5.000 seleções.
+
+Consultas históricas síncronas não existem no scanner principal. As consultas
+nativas de seleção/tick são síncronas, agora separadas/limitadas e cronometradas.
+O volume de CSV na fase congelada era pequeno e os ciclos continuavam; não há
+evidência de que a largura de banda do disco fosse o principal gargalo.
+
+A solicitação de remoção do legado demorou a ser processada. Houve encerramento
+NORMAL do terminal às 21:37:24, código 0, sem finalização forçada. Após reabertura,
+a build SC-05 foi confirmada efetivamente carregada. Um segundo encerramento normal
+permitiu carregar a build final 1.11 com métricas reiniciadas corretamente.
+Nenhum arquivo de conta ou configuração de segurança foi editado.
+
+3. MANUTENÇÃO DA CARGA HERDADA
+Os limites do novo EA não removem automaticamente seleções anteriores do terminal.
+Foi salva a lista dos 5.000 símbolos. Em manutenção local pontual, primeiro foram
+removidas 413 opções sem tick; depois 4.385 opções fora da pequena amostra dos
+vencimentos próximos de PETR4/BOVA11. Total restante: 202 símbolos selecionados.
+Foram preservados símbolos com posições/ordens; o próprio MT5 impede ocultação
+dos necessários a gráficos/posições/ordens. Não houve envio, cancelamento ou
+alteração de ordens/posições. As seleções de ações e dos demais instrumentos
+não pertencentes às opções dos cinco alvos foram mantidas.
+A lista e os resultados estão em selecionados_antes_limpeza.json,
+limpeza_sem_tick.json e limpeza_selecoes.json. A limpeza não integra o EA e
+não é uma rotina para executar automaticamente na VPS.
+
+4. OTIMIZAÇÕES ENTREGUES
+- Seleção progressiva ANTES dos ciclos, até duas verificações/seleções por segundo.
+- Sem SymbolSelect como efeito colateral da leitura de cotações.
+- Limite explícito e repartido por ativo, preservando pares completos.
+- Vencimentos mais próximos primeiro; vencidos/fora do prazo não recebem preços.
+- Cache contratual após preparação; renovação na catalogação de 30 minutos.
+- Timer de 500 ms, até 25 pares e orçamento de trabalho de 5 ms entre operações.
+- Intervalo inicial de 15 s, ampliado se a duração dos ciclos exigir.
+- Métricas nativas de ciclo, OnTimer, seleção, tick e escrita; aviso de timer lento.
+- Descarregamento de arquivos a cada 5 s; resumo a cada minuto; rotação/cota mantidas.
+- Identificador de build e data de compilação no log, CSV de eventos e resumo.
+- Contadores de desempenho reiniciados no OnInit, inclusive em mudança de entradas.
+
+O orçamento é cooperativo: uma chamada nativa individual pode excedê-lo.
+O intervalo adaptativo NÃO altera filtros temporais: idade máxima de 30 s,
+diferença máxima de 5 s entre pernas, identidade/strike/vencimento compatíveis.
+Não foram alterados o motor matemático, as quantidades ou as hipóteses de payoff.
+
+5. PRESETS
+REDUZIDO: PETR4,BOVA11; 1 a 14 dias; limite de 100 símbolos incluindo subjacentes;
+15 s; arquivo ScannerCapitalProtegido_REDUZIDO_20261203.set.
+COMPLETO: BOVA11,PETR4,VALE3,ITUB4,BBAS3; 1 a 120 dias; limite de 500 símbolos;
+15 s; arquivo ScannerCapitalProtegido_COMPLETO_20261203.set.
+"Completo" indica a lista dos cinco ativos, não todas as opções do catálogo.
+A cobertura é limitada e priorizada; detalhes em INSTALACAO_VPS_SC05.txt.
+O preset antigo foi preservado como evidência, mas não deve iniciar a SC-05.
+
+6. LIMITES DA VALIDAÇÃO
+Este é um teste operacional FORA DO PREGÃO, realizado na instalação local Rico.
+Não comprova estabilidade sob fluxo de mercado aberto ou equivalência de hardware
+da VPS. Não comprova liquidez, execução de estruturas ou disponibilidade de book.
+Book permanece desativado e volume não observado continua desconhecido.
+CDI continua manual, sem taxa presumida. Não houve oportunidade com cotação antiga.
+Gravação de oportunidades reais, reconexão provocada, rotação de 20 MB, cota diária
+e virada de data não receberam ensaio de carga específico nesta sessão.
+Nenhuma dependência foi instalada. Python já existente foi usado apenas em
+diagnóstico, manutenção pontual e análise; o EA permanece inteiramente nativo.
+Nenhum arquivo da MT5 Strategy Factory foi editado e não há APIs de negociação
+nem importações DLL nos fontes MQL5 entregues.
+
+7. INSTALAÇÃO NA VPS
+Usar o pacote atualizado e começar pelo REDUZIDO. Seguir INSTALACAO_VPS_SC05.txt.
+A sessão remota da VPS não foi fornecida/identificada; este trabalho prepara os
+arquivos e o procedimento, sem afirmar instalação remota realizada.
+Conferir novo CPTests PASS, build 1.11, ASSINATURAS_FIM, ciclos e responsividade.
+Em 03/12, verificar feed recente e três pernas sincronizadas durante o pregão.
+Não declarar homologação de mercado aberto antes dessa observação.
+
+Referências oficiais consultadas:
+https://www.metatrader5.com/en/terminal/help/trading/market_watch
+https://www.mql5.com/en/docs/marketinformation/symbolselect
+https://www.mql5.com/en/book/applications/timer/timer_ontimer
+https://www.mql5.com/en/book/applications/timer/timer_event_set
+
+Os resultados da verificação curta do COMPLETO, da remoção normal final e da
+sonda histórica são registrados no adendo de encerramento desta entrega.
+
+8. ADENDO DE ENCERRAMENTO
+COMPLETO: execução 1796249231_130652731570823994, iniciada às 22:07:11.
+Catálogo concluído às 22:07:55. Preparação concluída às 22:12:39, com 495 símbolos,
+394 novas seleções e zero falhas. Três ciclos concluídos às 22:12:44, 22:12:59
+e 22:13:14: média 4.489,33 ms, máximo 4.500 ms; intervalo efetivo 15 s.
+OnTimer médio 362,67 us, máximo 24.787 us; seleção máxima 542 us.
+78 amostras de responsividade na fase de verificação, todas positivas.
+Houve CPU elevada durante a sincronização das novas assinaturas e algumas
+leituras de acessibilidade da ferramenta ficaram indisponíveis; as ações visuais
+e a remoção puderam ser concluídas. Não houve captura de nova janela fantasma
+ou amostra Responding=false nessa fase. Não equivale a ensaio de 15 minutos
+do COMPLETO nem permite extrapolar o desempenho para a VPS/pregão aberto.
+
+Remoção normal pelo botão Remover: lista de EAs ficou vazia; ENCERRAMENTO motivo 1
+às 22:13:28. Entrada + captura da ferramenta em cerca de 1,8 s, sem finalizar o
+processo do terminal. O resumo final e os CSVs ficaram fechados e legíveis.
+As 394 seleções adicionais da checagem completa foram liberadas em manutenção
+pontual para retornar à carga reduzida; resultado em limpeza_apos_completo.json.
+
+Sonda histórica NATIVA: DiagnosticoHistoricoSC01 no gráfico NOVO VALE3,M1,
+com o scanner removido, entre 22:15:28 e 22:15:33.
+Arquivo historico_1796249728.csv, incluindo FIM e ENCERRAMENTO normal.
+BOVAR68: três candles M1; primeiro/último da amostra 1591803420 / 1591976700;
+zero ticks na janela final de 60 s; erro nativo 0 nas duas consultas.
+BOVAR70: três candles M1; primeiro/último 1591974900 / 1591980000;
+zero ticks na janela final; erro nativo 0 nas duas consultas.
+Essa primeira execução recuperou os dados, mas a validação estrita detectou
+delimitadores não escapados no campo de ressalva. O arquivo original e a falha
+de validação foram preservados como evidência, sem tratá-los como CSV válido.
+A sonda foi corrigida e recompilada como versão 1.01, zero erros/zero avisos:
+a ressalva agora usa barras verticais no lugar dos delimitadores do CSV.
+Nova execução nativa às 22:19:12–22:19:18, no mesmo gráfico isolado VALE3,M1,
+após o ensaio de estabilidade. Mesmos resultados de candles/ticks e erros zero.
+CSV final historico_1796249952.csv: nove campos por linha, nenhuma linha inválida,
+incluindo FIM e ENCERRAMENTO normal. A sonda foi removida; somente o scanner
+reduzido permaneceu instalado. Essa repetição isolada ocorreu com o coletor já
+reaplicado e não faz parte da janela de estabilidade de 15 minutos.
+Zero ticks nessa janela não prova inexistência de ticks em outros períodos.
+
+O REDUZIDO foi reaplicado ao gráfico dedicado PETR4,D1 às 22:17:07,
+nova execução 1796249827_130652731570823994, mesma build 1.11/mesmo EX5 testado.
+ASSINATURAS_FIM às 22:18:47; ciclos voltaram a avançar; resumo das 22:19:47
+registrou OnTimer máximo de 9,709 ms e ciclo máximo de 516 ms, sem falha de IO.
+Total selecionado no terminal: 204, incluindo os dois vencidos da sonda; somente
+98 símbolos planejados no scanner. Vencidos não participam da coleta de preços.
+O terminal local permaneceu aberto para coleta. Isso não instala o scanner na VPS
+nem garante continuidade se o computador, sessão ou conexão forem encerrados.
+O gráfico VALE3,M1 de diagnóstico permaneceu sem EA; os gráficos anteriores e
+os projetos da Strategy Factory foram preservados.
+
+O pacote atualizado contém os dois presets, EX5, fontes, logs, instruções e
+evidências selecionadas; manifesto SHA-256 e validação de conteúdo do ZIP ficam
+na pasta do projeto. Começar pelo REDUZIDO na VPS e conferir conexão, relógio,
+build, preparação, ciclos e responsividade antes do pregão.

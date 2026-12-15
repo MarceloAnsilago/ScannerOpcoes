@@ -1,0 +1,54 @@
+# Compilados e logs do MetaEditor
+*.ex4
+*.ex5
+*.log
+
+# Pacotes (publicar como Release, se necessario)
+*.zip
+*.7z
+*.rar
+
+# Dados coletados e bancos locais
+*.csv
+*.parquet
+*.db
+*.sqlite
+*.sqlite3
+data/
+dados/
+backups/
+
+# Evidencias e pacotes gerados
+*evidencias*/
+pacote_vps*/
+
+# Notas de operacao com detalhes da maquina local
+SC*_OPERACAO_*.txt
+
+# Segredos e configuracoes locais
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+credentials*.json
+secrets*
+
+# Python / Node (API e painel futuros)
+__pycache__/
+*.pyc
+.venv/
+venv/
+node_modules/
+dist/
+build/
+
+# Editor, ferramentas e sistema
+.vscode/
+.idea/
+.claude/settings.local.json
+Thumbs.db
+desktop.ini
+*.tmp
+*.bak
