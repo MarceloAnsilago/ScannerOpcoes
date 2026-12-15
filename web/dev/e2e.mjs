@@ -16,9 +16,11 @@ const ok = t => console.log('ok -', t);
 mkdirSync(TELAS, { recursive: true });
 
 execSync('npx vite build --outDir dist-teste --logLevel error', { cwd: WEB, stdio: 'inherit', env: { ...process.env, VITE_SUPABASE_URL: API, VITE_SUPABASE_PUBLISHABLE_KEY: CHAVE } });
-// Servidor estatico que aplica o mesmo _headers (inclusive a CSP) usado na publicacao.
+// Servidor estatico que aplica os cabecalhos do Caddyfile (inclusive a CSP) usados na publicacao.
 const DIST = join(WEB, 'dist-teste');
-const cab = Object.fromEntries(readFileSync(join(DIST, '_headers'), 'utf8').split('/assets/')[0].split('\n').slice(1).filter(l => l.includes(': ')).map(l => l.trim().split(/: (.*)/s).slice(0, 2)));
+const cab = Object.fromEntries([...readFileSync(join(WEB, 'Caddyfile'), 'utf8').matchAll(/^\t\t([A-Z][\w-]+) "(.*)"$/gm)]
+  .map(m => [m[1], m[2].replace('{$SUPABASE_ORIGENS}', `${API} ${API.replace('http', 'ws')}`)]));
+assert.ok(cab['Content-Security-Policy']);
 const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
 const site = createServer((q, r) => {
   const p = new URL(q.url, 'http://x').pathname, f = join(DIST, p === '/' ? 'index.html' : p);

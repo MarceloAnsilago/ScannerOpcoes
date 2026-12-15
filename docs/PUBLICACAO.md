@@ -1,20 +1,23 @@
 # Como colocar a plataforma no ar
 
-Tudo cabe nos planos gratuitos do Supabase e do Cloudflare Pages.
+O Supabase usa o plano gratuito. O Fly.io inclui US$ 5 de uso por mês, mas exige cartão e **cobra o que passar disso**.
 
 ## 1. Supabase
 
-1. Crie um projeto **novo e exclusivo**, região São Paulo. Não use o do Long & Short.
-2. Em *SQL Editor*, rode `sql/001_esquema.sql`. Se o projeto já tiver tabelas, o script para sem alterar nada.
-3. Em *Authentication*, desligue o cadastro público (*Allow new users to sign up*).
-4. Em *Authentication → Users*, crie dois usuários com senhas fortes e diferentes: o seu, para ver a tela, e o do coletor, que só publica. Marque *Auto Confirm User*.
-5. Troque os dois e-mails em `sql/002_usuarios.sql` e rode no *SQL Editor*. O resultado deve ser 1 leitor e 2 coletores. Não salve os e-mails no arquivo: o repositório é público.
-6. Em *Realtime → Settings*, desligue o acesso público aos canais (*Allow public access*).
+Crie um projeto novo e exclusivo e preencha `.env`, a partir de `.env.example`, com a URL, a chave publicável e `LEITOR_EMAIL`.
 
-## 2. Computador da coleta
+```
+npx supabase login
+node ferramentas/configurar_supabase.mjs
+node ferramentas/configurar_supabase.mjs --aplicar
+```
 
-Copie `.env.example` para `.env` e preencha com o endereço do projeto, a chave **publicável** e os dois usuários.
-O `.env` não vai para o Git. Depois:
+A segunda linha só inspeciona. A terceira cria tabelas e RLS, desliga o cadastro público, cria os usuários do site e do
+coletor e libera os dois. As senhas geradas ficam só no `.env`. Se o banco tiver tabelas de outro sistema, nada é alterado.
+
+Falta um ajuste no painel, que a CLI não cobre: *Realtime → Settings*, desligar *Allow public access*.
+
+## 2. Validação e coleta
 
 ```
 cd web
@@ -25,19 +28,22 @@ python -m plataforma.publicar --fonte simulador
 ```
 
 O validador tenta ler, escrever e escutar sem permissão e mede o tempo do Realtime. Só siga se terminar com "Tudo certo".
+O simulador roda no seu computador: ao fechar, o site mostra "Sem sinal".
 
-## 3. Site
+## 3. Site no Fly.io
 
-Copie `web/.env.example` para `web/.env.production.local` e preencha os dois valores públicos.
+Copie `web/.env.example` para `web/.env.production.local`, preencha os dois valores públicos e ajuste `SUPABASE_ORIGENS`
+e `app` em `web/fly.toml`.
 
 ```
 cd web
 npm run build
-npx wrangler login
-npx wrangler pages project create grade-opcoes --production-branch main
-npx wrangler pages deploy dist --project-name grade-opcoes --branch main
+flyctl auth login
+flyctl apps create NOME
+flyctl deploy --remote-only --ha=false
 ```
 
+A máquina é a menor disponível, em São Paulo, e desliga sem visitas. Ligada o mês inteiro custaria cerca de US$ 3,54 mais tráfego.
 A geração do site falha se a chave configurada não for a publicável.
 
 ## Dados reais

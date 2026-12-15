@@ -1,0 +1,6 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "grade-opcoes",
+  // So o que e declarado aqui muda no projeto. Contas sao criadas apenas por ferramentas/configurar_supabase.mjs.
+  "auth": { "enable_signup": false }
+}

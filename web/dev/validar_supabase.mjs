@@ -40,13 +40,14 @@ conferir('esquema privado fora da API', !!(await leitor.schema('privado').from('
 const trocado = lote(1); trocado.fonte.coletor = 'mt5';
 conferir('simulador nao publica como REAL', !!(await publicar(coletor, trocado)).error);
 
-const ouvir = (c, aoReceber = () => {}) => new Promise(r => {
-  const canal = c.channel('cotacoes:SIMULADO:VALIDACAO', { config: { private: true } });
+const ouvir = (c, aoReceber = () => {}, privado = true) => new Promise(r => {
+  const canal = c.channel('cotacoes:SIMULADO:VALIDACAO', { config: { private: privado } });
   canal.on('broadcast', { event: 'cotacoes' }, m => aoReceber(m.payload));
   const t = setTimeout(() => r({ estado: 'TEMPO', canal }), 12_000);
   canal.subscribe(estado => { clearTimeout(t); r({ estado, canal }); });
 });
 conferir('canal recusado: anonimo', (await ouvir(anonimo)).estado !== 'SUBSCRIBED');
+conferir('canais publicos desligados', (await ouvir(novo(), undefined, false)).estado !== 'SUBSCRIBED', 'Realtime > Settings > Allow public access');
 conferir('canal recusado: coletor', (await ouvir(coletor)).estado !== 'SUBSCRIBED');
 const recebidas = [], { estado } = await ouvir(leitor, p => recebidas.push({ p, em: Date.now() }));
 conferir('canal aceito: leitor', estado === 'SUBSCRIBED', estado);

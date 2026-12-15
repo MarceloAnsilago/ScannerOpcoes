@@ -58,3 +58,7 @@ desktop.ini
 # Anotacoes pessoais de senha
 senha*
 *senhas*
+
+# CLI do Supabase
+supabase/.temp/
+supabase/.branches/
