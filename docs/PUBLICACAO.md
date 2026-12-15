@@ -1,6 +1,7 @@
 # Como colocar a plataforma no ar
 
-O Supabase usa o plano gratuito. O Fly.io inclui US$ 5 de uso por mês, mas exige cartão e **cobra o que passar disso**.
+O Supabase usa o plano gratuito. No Fly.io, o plano Free inclui US$ 5 de uso por mês e exige
+cartão. Se o uso passar de US$ 5, **o mês inteiro é cobrado desde o primeiro centavo**. No Pay As You Go não há franquia.
 
 ## 1. Supabase
 
@@ -41,6 +42,7 @@ npm run build
 flyctl auth login
 flyctl apps create NOME
 flyctl deploy --remote-only --ha=false
+node dev/testar_site.mjs https://NOME.fly.dev
 ```
 
 A máquina é a menor disponível, em São Paulo, e desliga sem visitas. Ligada o mês inteiro custaria cerca de US$ 3,54 mais tráfego.

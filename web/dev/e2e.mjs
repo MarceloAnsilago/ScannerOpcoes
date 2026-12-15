@@ -2,12 +2,12 @@
 // Uso: npm run test:e2e [-- --mt5]   (--mt5 acrescenta as ultimas cotacoes do MT5 aberto; nada sai do computador)
 import assert from 'node:assert/strict';
 import { execSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { createServer } from 'node:http';
-import { extname, join } from 'node:path';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { iniciarGateway } from './gateway.mjs';
+import { servir } from './site.mjs';
 
 const WEB = fileURLToPath(new URL('..', import.meta.url)), RAIZ = join(WEB, '..'), TELAS = join(WEB, 'dist-telas');
 const API = 'http://127.0.0.1:54321', CHAVE = 'sb_publishable_teste', comMt5 = process.argv.includes('--mt5');
@@ -16,17 +16,7 @@ const ok = t => console.log('ok -', t);
 mkdirSync(TELAS, { recursive: true });
 
 execSync('npx vite build --outDir dist-teste --logLevel error', { cwd: WEB, stdio: 'inherit', env: { ...process.env, VITE_SUPABASE_URL: API, VITE_SUPABASE_PUBLISHABLE_KEY: CHAVE } });
-// Servidor estatico que aplica os cabecalhos do Caddyfile (inclusive a CSP) usados na publicacao.
-const DIST = join(WEB, 'dist-teste');
-const cab = Object.fromEntries([...readFileSync(join(WEB, 'Caddyfile'), 'utf8').matchAll(/^\t\t([A-Z][\w-]+) "(.*)"$/gm)]
-  .map(m => [m[1], m[2].replace('{$SUPABASE_ORIGENS}', `${API} ${API.replace('http', 'ws')}`)]));
-assert.ok(cab['Content-Security-Policy']);
-const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
-const site = createServer((q, r) => {
-  const p = new URL(q.url, 'http://x').pathname, f = join(DIST, p === '/' ? 'index.html' : p);
-  if (!existsSync(f)) return r.writeHead(404).end();
-  r.writeHead(200, { ...cab, 'content-type': TIPOS[extname(f)] ?? 'application/octet-stream' }).end(readFileSync(f));
-}).listen(4173, '127.0.0.1');
+const site = servir(join(WEB, 'dist-teste'), 4173, API);
 
 const g = await iniciarGateway();
 const coletar = (...args) => {
