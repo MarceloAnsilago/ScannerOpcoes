@@ -16,7 +16,8 @@ Nada foi conectado nem criado no Supabase. Não há código de rede no protótip
 
 ## Contrato
 
-O coletor chama `publicar_lote` com:
+O esquema está em `sql/001_esquema_preliminar.sql`, testado só em PostgreSQL local
+(`sql/testar_local.mjs`). O coletor chama a função `publicar_lote` com:
 
 ```json
 {
@@ -61,10 +62,10 @@ Uma mensagem conta no envio e em cada recebimento.
 | Uma mensagem por ativo e lote, 2 s, 1 tela com 3 ativos | 1,8 milhão | No limite |
 | **Uma por ativo e lote, 3 s, 1 tela com 1 ativo** | **0,8 milhão** | **Sim** |
 
-| Histórico no Supabase (supondo 150 bytes por linha) | Por dia | 500 MB duram |
+| Histórico no Supabase (161 bytes por linha, medidos em PostgreSQL local) | Por dia | 500 MB duram |
 |---|---|---|
-| Todas as mudanças | cerca de 86 MB | menos de 6 pregões |
-| Resumo por minuto | cerca de 7 MB | cerca de 70 pregões |
+| Todas as mudanças | cerca de 92 MB | menos de 6 pregões |
+| Resumo por minuto | cerca de 7 MB | cerca de 68 pregões |
 
 Tráfego: supondo 150 bytes por cotação, uma tela com os 3 ativos recebe cerca de 1 GB por mês para 96 opções.
 O consumo cresce com o número de opções e de telas.
