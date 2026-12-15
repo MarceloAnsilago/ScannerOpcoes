@@ -12,6 +12,10 @@ envia ordens.
 |---|---|
 | `ScannerCapitalProtegido.mq5` | Código principal do Expert Advisor |
 | `CapitalProtegidoMath.mqh` | Cálculos da estrutura |
+| `SelecaoStrikes.mqh` | Escolha dos strikes mais próximos do preço |
+| `plataforma/` | Protótipo Python: coletor, simulador e sonda de homologação |
+| `testes/` | Testes automatizados (`python -m pytest testes`) |
+| `docs/` | Roteiro de homologação e proposta de integração com Supabase |
 | `ScannerCapitalProtegido_REDUZIDO_20261203.set` | PETR4 e BOVA11, 1 a 14 dias, até 100 símbolos |
 | `ScannerCapitalProtegido_COMPLETO_20261203.set` | Cinco ativos, 1 a 120 dias, até 500 símbolos |
 | `INSTALACAO_VPS_SC05.txt` | Instruções de instalação |
@@ -22,13 +26,14 @@ envia ordens.
 1. Copie os arquivos para uma pasta dentro de `MQL5/Experts`.
 2. Compile `ScannerCapitalProtegido.mq5` no MetaEditor.
 3. Anexe o EA a um gráfico dedicado e carregue o preset `REDUZIDO`.
-4. Confira `CPTests PASS` na aba Experts.
+4. Confira `CPTests: PASS` e `SSTests: PASS` na aba Experts.
 
 Os resultados são gravados em `MQL5/Files/ScannerCapitalProtegido/`.
 
 ## Situação
 
-Versão 1.11. O teste de estabilidade foi feito fora do pregão; a validação com o
-mercado aberto ainda está pendente.
+Versão 1.12: corrige a escolha de strikes, que seguia ordem de texto. O teste de
+estabilidade é da versão 1.11, fora do pregão. A validação com o mercado aberto
+está pendente; o roteiro está em `docs/HOMOLOGACAO.md`.
 
 Este projeto não constitui recomendação de investimento.
