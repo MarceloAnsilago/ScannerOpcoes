@@ -1,7 +1,8 @@
 #property strict
-#property version "1.11"
+#property version "1.12"
 #property description "POC informativa B3. Nao executa negociacao."
 #include "CapitalProtegidoMath.mqh"
+#include "SelecaoStrikes.mqh"
 input string Ativos="BOVA11,PETR4,VALE3,ITUB4,BBAS3";
 input int IntervaloVarreduraSeg=15;
 input int AtualizarCatalogoSeg=1800;
@@ -29,7 +30,8 @@ input int LimiteDiarioDetalhesMB=512;
 input bool TestesAoIniciar=true;
 input int LimiteSimbolosMonitorados=500; // includes underlying symbols; nearest expiries first
 input int NovasSelecoesPorSegundo=2;
-const string SCBuild="SC05-20261202-1.11";
+input double DistanciaMaxStrikePct=10; // strike distance from spot; zero disables the band
+const string SCBuild="E0-20261215-1.12";
 
 struct Option
 {
@@ -73,6 +75,9 @@ ulong lastSubscription=0,selectCalls=0,selectFailures=0,maxSelectUs=0,maxTickUs=
 ulong timerCalls=0,timerTotalUs=0,maxTimerUs=0,cycleTotalMs=0,maxCycleMs=0;
 int effectiveInterval=0;
 bool subscribing=false;
+bool awaitingSpot=false;
+ulong spotWaitStart=0,spotLastTry=0;
+double spots[];
 string targets[],runid,day,root="ScannerCapitalProtegido";
 Stream streams[5];
 int catalogCursor=0,catalogTotal=0,pairCursor=0;
@@ -252,12 +257,45 @@ void StartCatalog()
    ArrayResize(options,0); ArrayResize(pairs,0); ArrayResize(oq,0);
    totalCalls=0; totalPuts=0; activeOptions=0;
    catalogTotal=SymbolsTotal(false); catalogCursor=0; building=true; scanning=false;
-   subscribing=false; ArrayResize(monitorNames,0); ArrayResize(monitorOptions,0); monitorCursor=0;
+   subscribing=false; awaitingSpot=false; ArrayResize(monitorNames,0); ArrayResize(monitorOptions,0); monitorCursor=0;
    ArrayResize(historyCounts,ArraySize(targets)); ArrayInitialize(historyCounts,0);
    Event("CATALOGO_INICIO","simbolos="+I(catalogTotal));
 }
+double ReferencePrice(string s)
+{
+   MqlTick q;
+   if(SymbolInfoTick(s,q))
+   {
+      if(q.last>0) return q.last;
+      if(q.bid>0 && q.ask>=q.bid) return (q.bid+q.ask)/2;
+   }
+   double close=SymbolInfoDouble(s,SYMBOL_SESSION_CLOSE);
+   return close>0 ? close : 0;
+}
+// Strikes are ranked around the spot, so pairs wait (bounded) for underlying prices.
+void SpotStep()
+{
+   if(spotLastTry>0 && GetTickCount64()-spotLastTry<1000) return;
+   spotLastTry=GetTickCount64();
+   int nt=ArraySize(targets),missing=0; ArrayResize(spots,nt);
+   for(int u=0;u<nt;u++)
+   {
+      if(!SymbolInfoInteger(targets[u],SYMBOL_SELECT)) SymbolSelect(targets[u],true);
+      spots[u]=ReferencePrice(targets[u]); if(spots[u]<=0) missing++;
+   }
+   if(missing>0 && GetTickCount64()-spotWaitStart<60000) return;
+   awaitingSpot=false; string text="";
+   for(int u=0;u<nt;u++)
+   {
+      text+=(u>0 ? ";" : "")+targets[u]+"="+D(spots[u],4);
+      if(spots[u]<=0) Event("SEM_PRECO_REFERENCIA",targets[u]+";sem selecao de strikes ate o proximo catalogo");
+   }
+   Event("PRECO_REFERENCIA",text);
+   BuildPairs();
+}
 void BuildPairs()
 {
+   // Text order only groups identical contracts; priority is numeric (SelecaoStrikes.mqh).
    int n=ArraySize(options); if(n>1) SortOptions(0,n-1);
    int nt=ArraySize(targets);
    ArrayResize(monitorPerTarget,nt); ArrayInitialize(monitorPerTarget,0);
@@ -267,6 +305,7 @@ void BuildPairs()
       monitorNames[k]=targets[u]; monitorOptions[k]=-u-1;
    }
    int perTarget=(LimiteSimbolosMonitorados-nt)/nt;
+   SSCandidate candidates[];
    for(int begin=0;begin<n;)
    {
       int end=begin+1; while(end<n && options[end].key==options[begin].key) end++;
@@ -275,20 +314,30 @@ void BuildPairs()
          for(int a=begin;a<end;a++) if(options[a].right==SYMBOL_OPTION_RIGHT_PUT)
             for(int b=begin;b<end;b++) if(options[b].right==SYMBOL_OPTION_RIGHT_CALL)
             {
-               // Bound subscriptions, fairly across targets, retaining complete pairs.
-               if(monitorPerTarget[options[a].underlying]+2>perTarget) continue;
-               bool haveA=false,haveB=false;
-               for(int m=nt;m<ArraySize(monitorOptions);m++)
-               { if(monitorOptions[m]==a) haveA=true; if(monitorOptions[m]==b) haveB=true; }
-               int added=(haveA ? 0 : 1)+(haveB ? 0 : 1);
-               if(ArraySize(monitorNames)+added>LimiteSimbolosMonitorados) continue;
-               if(!haveA) { int m=ArraySize(monitorNames); ArrayResize(monitorNames,m+1); ArrayResize(monitorOptions,m+1); monitorNames[m]=options[a].symbol; monitorOptions[m]=a; }
-               if(!haveB) { int m=ArraySize(monitorNames); ArrayResize(monitorNames,m+1); ArrayResize(monitorOptions,m+1); monitorNames[m]=options[b].symbol; monitorOptions[m]=b; }
-               monitorPerTarget[options[a].underlying]+=added;
-               int k=ArraySize(pairs); ArrayResize(pairs,k+1,1024); ZeroMemory(pairs[k]); pairs[k].put=a; pairs[k].call=b;
+               int k=ArraySize(candidates); ArrayResize(candidates,k+1,1024);
+               candidates[k].target=options[a].underlying; candidates[k].expiry=(long)options[a].expiry;
+               candidates[k].strike=options[a].strike; candidates[k].distance=SSDistance(options[a].strike,spots[options[a].underlying]);
+               candidates[k].putSymbol=options[a].symbol; candidates[k].callSymbol=options[b].symbol;
+               candidates[k].put=a; candidates[k].call=b;
             }
       begin=end;
    }
+   int chosen[]; SSSelect(candidates,nt,perTarget,DistanciaMaxStrikePct,chosen);
+   double farthest=0;
+   for(int i=0;i<ArraySize(chosen);i++)
+   {
+      SSCandidate c=candidates[chosen[i]]; farthest=MathMax(farthest,c.distance);
+      int legs[2]; legs[0]=c.put; legs[1]=c.call;
+      for(int j=0;j<2;j++)
+      {
+         bool have=false; for(int m=nt;m<ArraySize(monitorOptions);m++) if(monitorOptions[m]==legs[j]) have=true;
+         if(have) continue;
+         int m=ArraySize(monitorNames); ArrayResize(monitorNames,m+1); ArrayResize(monitorOptions,m+1);
+         monitorNames[m]=options[legs[j]].symbol; monitorOptions[m]=legs[j]; monitorPerTarget[c.target]++;
+      }
+      int k=ArraySize(pairs); ArrayResize(pairs,k+1,1024); ZeroMemory(pairs[k]); pairs[k].put=c.put; pairs[k].call=c.call;
+   }
+   Event("SELECAO_STRIKES","candidatos="+I(ArraySize(candidates))+";pares="+I(ArraySize(chosen))+";faixa_pct="+D(DistanciaMaxStrikePct,2)+";maior_distancia_pct="+D(farthest,4));
    ArrayResize(oq,n); for(int i=0;i<n;i++) ZeroMemory(oq[i]);
    building=false; subscribing=true; monitorCursor=0; lastSubscription=0; lastCatalog=TimeLocal(); nextScan=0;
    Event("CATALOGO_FIM","opcoes="+I(n)+";calls="+I(totalCalls)+";puts="+I(totalPuts)+";pares="+I(ArraySize(pairs)));
@@ -355,7 +404,8 @@ void CatalogStep()
       CPContract c=options[k].contract;
       WriteRow(0,Stamp(TimeLocal())+";"+s+";"+basis+";"+I(right)+";"+D(strike)+";"+I(expiry)+";"+I(style)+";"+D(c.size)+";"+D(c.minlot)+";"+D(c.step)+";"+D(c.maxlot)+";"+options[k].currency+";"+(ok ? "OK" : "INCOMPLETO"));
    }
-   if(catalogCursor>=catalogTotal) BuildPairs();
+   if(catalogCursor>=catalogTotal)
+   { building=false; awaitingSpot=true; spotWaitStart=GetTickCount64(); spotLastTry=0; }
 }
 void ReadQuote(string s,Quote &q)
 {
@@ -510,9 +560,9 @@ int OnInit()
    bookCaptured=0; bookStart=0; lastFlush=0;
    for(int i=0;i<5;i++) streams[i].handle=INVALID_HANDLE;
    if(IntervaloVarreduraSeg<1||AtualizarCatalogoSeg<60||UnidadesAtivo<=0||RetornoMinimoPct<0||ParticipacaoMinimaPct<=0||ParticipacaoMinimaPct>100||CustosEstimados<0||PrazoMinDias<0||PrazoMaxDias<PrazoMinDias||IdadeMaxCotacaoSeg<1||DiferencaMaxPernasSeg<0||CDIAnualPct<=-100||ProximidadeEquilibrioPct<0||LimiteParesPorTimer<1||PeriodoTrabalhoMs<100||PeriodoTrabalhoMs>1000||OrcamentoTimerMs<1||OrcamentoTimerMs>=PeriodoTrabalhoMs||MaxLacunaObservacaoSeg<1||RepetirRegistroSeg<1||LimiteArquivoMB<1||LimiteDiarioDetalhesMB<1) return INIT_PARAMETERS_INCORRECT;
-   if(TestesAoIniciar && !CPTests()) return INIT_FAILED;
+   if(TestesAoIniciar && (!CPTests() || !SSTests())) return INIT_FAILED;
    int n=StringSplit(Ativos,',',targets); if(n<1||n>20) return INIT_PARAMETERS_INCORRECT;
-   if(LimiteSimbolosMonitorados<n*3 || LimiteSimbolosMonitorados>2000 || NovasSelecoesPorSegundo<1 || NovasSelecoesPorSegundo>10) return INIT_PARAMETERS_INCORRECT;
+   if(LimiteSimbolosMonitorados<n*3 || LimiteSimbolosMonitorados>2000 || NovasSelecoesPorSegundo<1 || NovasSelecoesPorSegundo>10 || DistanciaMaxStrikePct<0) return INIT_PARAMETERS_INCORRECT;
    for(int i=0;i<n;i++) { StringTrimLeft(targets[i]); StringTrimRight(targets[i]); if(targets[i]=="") return INIT_PARAMETERS_INCORRECT; }
    ArrayResize(uq,n); for(int i=0;i<n;i++) ZeroMemory(uq[i]);
    ArrayResize(assetContracts,n); ArrayResize(assetCurrencies,n);
@@ -547,6 +597,7 @@ void TimerWork()
       scanning=false; nextScan=0;
    }
    if(building) CatalogStep();
+   else if(awaitingSpot) { if(connected) SpotStep(); else spotWaitStart=GetTickCount64(); }
    else if(subscribing && connected) SubscriptionStep();
    else if(!scanning && TimeLocal()-lastCatalog>=AtualizarCatalogoSeg) StartCatalog();
    else if(connected)
