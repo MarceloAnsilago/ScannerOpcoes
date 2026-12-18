@@ -5,6 +5,7 @@ import time
 from typing import Protocol
 
 from .modelo import CALL, PUT, Contrato, Cotacao
+from .relogio import Relogio
 
 TERMINAL_PADRAO = r"C:\Program Files\Rico - MetaTrader 5\terminal64.exe"
 LIMITE_OBSERVACAO = 2500   # metade do teto do MT5, que ja travou em 5.000
@@ -38,13 +39,14 @@ class FonteMT5:
             raise FonteIndisponivel("MT5 nao esta aberto: " + terminal)
         import MetaTrader5 as mt5
         self.mt5, self.fuso, self.ritmo = mt5, fuso_servidor, assinaturas_por_seg
+        self.relogio = Relogio()
         self.adicionados: list[str] = []
         self.falhas_leitura = 0
         if not mt5.initialize(path=terminal, timeout=15000):
             raise FonteIndisponivel(f"initialize falhou: {mt5.last_error()[0]}")
 
     def agora_servidor(self) -> float:
-        return time.time() + self.fuso * 3600
+        return self.relogio.agora() + self.fuso * 3600
 
     def conectado(self) -> bool:
         info = self.mt5.terminal_info()
@@ -76,7 +78,7 @@ class FonteMT5:
         saida = []
         for s in simbolos:
             t = self.mt5.symbol_info_tick(s)
-            lida = time.time_ns() // 1_000_000
+            lida = self.relogio.agora_ms()
             if t is None:
                 self.falhas_leitura += 1
                 continue       # falha de leitura nao e ausencia de oferta

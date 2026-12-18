@@ -8,7 +8,8 @@ Tudo é somente leitura. Nenhum componente envia ordens. Execute neste computado
    - `SC_BUILD=E0-20261215-1.12`
    - `CPTests: PASS` e `SSTests: PASS`
 2. No CSV de eventos do scanner, confira `PRECO_REFERENCIA` e `SELECAO_STRIKES`. A maior distância deve ser de até 10%.
-3. Sincronize o relógio do Windows (*Configurações → Data e hora → Sincronizar agora*). O atraso medido depende dele.
+3. Mantenha a internet ligada. A sonda busca a hora certa por NTP e não depende do relógio do Windows.
+   Sem resposta, o critério `relogio_medido` fica em `INVESTIGAR`.
 4. Dê dois cliques em `INICIAR_SONDA.cmd`. Pode ser na véspera: ele espera o mercado abrir, aquece 5 minutos e mede por 30.
    Não deixe o computador suspender.
 
@@ -40,6 +41,7 @@ O nível 1.000 só é liberado depois de aprovar o 500. Comece cada ensaio até 
 | Tempo conectado | ≥ 99% | < 95% |
 | Falhas de leitura | ≤ 1% | > 5% |
 | Interface travada | 0 amostras | > 2 amostras |
+| Hora confirmada por NTP | Sim | — |
 
 ## Como ler as categorias
 

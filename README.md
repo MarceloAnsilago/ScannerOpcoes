@@ -34,15 +34,15 @@ Os resultados são gravados em `MQL5/Files/ScannerCapitalProtegido/`.
 
 ## Plataforma online
 
-A grade mostra calls e puts por vencimento e atualiza sozinha. Versão publicada, só com dados
-simulados e acesso restrito: https://grade-opcoes.fly.dev. Passos em `docs/PUBLICACAO.md`.
+A grade mostra calls e puts por vencimento e atualiza sozinha. Versão publicada, de uso
+pessoal e acesso restrito: https://grade-opcoes.fly.dev. Passos em `docs/PUBLICACAO.md`.
 
 ![Grade com preços simulados](docs/telas/desktop-simulado.png)
 
 ## Situação
 
 Versão 1.12: corrige a escolha de strikes, que seguia ordem de texto. O teste de
-estabilidade é da versão 1.11, fora do pregão. A validação com o mercado aberto
-está pendente; o roteiro está em `docs/HOMOLOGACAO.md`.
+estabilidade é da versão 1.11, fora do pregão. O feed foi
+aprovado em pregão com 96 opções em 18/12/2026; o roteiro dos próximos níveis está em `docs/HOMOLOGACAO.md`.
 
 Este projeto não constitui recomendação de investimento.

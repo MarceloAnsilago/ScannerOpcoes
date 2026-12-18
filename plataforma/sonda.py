@@ -125,6 +125,7 @@ def avaliar(r: dict) -> tuple[str, list[dict]]:
         ("tempo_conectado_pct", r["tempo_conectado_pct"], lambda v: v >= 99, lambda v: v < 95),
         ("falhas_leitura_pct", r["falhas_leitura_pct"], lambda v: v <= 1, lambda v: v > 5),
         ("amostras_interface_travada", r["amostras_interface_travada"], lambda v: v == 0, lambda v: v > 2),
+        ("relogio_medido", r.get("relogio_medido", True), lambda v: v, lambda v: False),
     ]
     itens = [{"criterio": n, "valor": v, "resultado": "APROVA" if ok(v) else "REPROVA" if ruim(v) else "INVESTIGAR"}
              for n, v, ok, ruim in regras]
@@ -195,6 +196,7 @@ def executar(a) -> dict:
               "maior_distancia_pct": round(max(p.distancia for p in pares), 2),
               "vencimentos": dict(Counter(f"{datetime.fromtimestamp(meta[s].vencimento, timezone.utc):%Y-%m-%d}" for s in opcoes))}
         if real:
+            r["relogio_medido"], r["atraso_relogio_windows_s"] = fonte.relogio.medido, fonte.relogio.atraso_windows_s
             ti, ac = fonte.mt5.terminal_info(), fonte.mt5.account_info()
             r["terminal"] = {"build": ti.build, "ping_ms": round(ti.ping_last / 1000, 1), "servidor": ac.server if ac else None,
                              "conta_permite_negociar": bool(ac and ac.trade_allowed)}

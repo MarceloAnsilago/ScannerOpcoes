@@ -25,8 +25,7 @@ try {
   const quadros = []; pg.on('websocket', w => w.on('framereceived', f => String(f.payload).includes('cotacoes') && String(f.payload).includes('"bid"') && quadros.push(Date.now())));
   const indicador = (id, t) => pg.waitForFunction(([i, x]) => document.querySelector(`[data-id=${i}] strong`)?.textContent === x, [id, t], { timeout: 45_000 });
   await pg.goto(url); await pg.fill('[name=email]', E.LEITOR_EMAIL); await pg.fill('[name=senha]', E.LEITOR_SENHA); await pg.click('[type=submit]');
-  await pg.getByText('Nenhuma cotação real foi publicada ainda.').waitFor(); ok('login real; ambiente Real vazio');
-  await pg.getByRole('button', { name: 'Simulado' }).click(); await pg.getByText('Preços fictícios').waitFor();
+  await pg.getByRole('button', { name: 'Simulado' }).click(); ok('login real'); await pg.getByText('Preços fictícios').waitFor();
   await pg.locator('tr.atm').waitFor({ timeout: 60_000 }); await indicador('canal', 'Ao vivo'); await indicador('coletor', 'Conectado');
   assert.equal(await pg.locator('tbody tr[data-strike]').count(), 15); ok('grade simulada carregada, com 15 strikes e ATM');
   const antes = await pg.locator('tbody').innerText(), n = quadros.length; await dormir(20_000);

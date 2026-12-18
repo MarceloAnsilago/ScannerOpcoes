@@ -55,8 +55,11 @@ A geração do site falha se a chave configurada não for a publicável.
 ## Dados reais
 
 `--fonte mt5` fica bloqueado até `PERMITIR_DADOS_REAIS=sim` no `.env`. A B3 exige autorização e contrato para
-distribuir seus dados, e não foi encontrada permissão da corretora para publicar as cotações do MT5. Confirme com a
-corretora antes de liberar. A quantidade de opções reais também é limitada pelo nível aprovado em `docs/HOMOLOGACAO.md`.
+distribuir seus dados. O responsável pelo projeto liberou em 18/12/2026 apenas para **uso pessoal**, com um único
+leitor. Não crie outros leitores sem rever a autorização. A quantidade de opções reais também é limitada pelo nível aprovado em `docs/HOMOLOGACAO.md`.
+
+Com o MT5 aberto, dois cliques em `INICIAR_SITE.cmd` ligam o envio; fechar a janela desliga. Abra só uma vez. Para comparar o site com o terminal:
+`cd web` e `node dev/testar_real.mjs https://NOME.fly.dev`.
 
 Para ver os dados do MT5 só neste computador: `cd web` e `npm run test:e2e -- --mt5`.
 
