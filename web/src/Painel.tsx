@@ -93,7 +93,7 @@ export function Painel() {
         : m.carregando || m.ativo ? <p className="vazio">Carregando…</p>
         : <div className="vazio"><p>{simulado ? 'O simulador ainda não publicou nada.' : 'Nenhuma cotação real foi publicada ainda.'}</p>
             <p>Inicie o coletor no computador com o MetaTrader{simulado ? ', usando a fonte simulador' : ''}.{!simulado && ' Para conhecer a tela, use Simulado.'}</p></div>}
-      <footer>Ferramenta de análise. Não envia ordens. Uso pessoal. Coleta validada em pregão com 96 opções em 18/12/2026.</footer>
+      <footer>Ferramenta de análise. Não envia ordens. Uso pessoal. Coleta validada em pregão com 466 opções em 18/12/2026.</footer>
     </div>
   );
 }

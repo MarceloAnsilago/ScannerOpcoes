@@ -65,6 +65,7 @@ Uma mensagem conta no envio e em cada recebimento.
 | Resumo por minuto | cerca de 7 MB | cerca de 68 pregões |
 
 Tráfego: supondo 150 bytes por cotação, uma tela com os 3 ativos recebe cerca de 1 GB por mês para 96 opções.
+O envio real usa 288 (4 vencimentos e 12 strikes por ativo): estimativa de até 3 GB por mês com uma tela aberta.
 O consumo cresce com o número de opções e de telas.
 
 ## Segurança
