@@ -43,6 +43,9 @@ try {
   // 5a letra na regra da B3: A-L para calls e M-X para puts, conforme o mes do vencimento.
   const codigos = await pg.locator('tbody tr[data-strike]').evaluateAll(l => l.map(r => [r.querySelector('.codigo').textContent, r.querySelector('[data-campo=put-codigo]').textContent]));
   assert.ok(codigos.length && codigos.every(([c, p]) => /^([A-Z0-9]{4}[A-L]|–$)/.test(c) && /^([A-Z0-9]{4}[M-X]|–$)/.test(p)), JSON.stringify(codigos)); ok(`codigos das opcoes visiveis, ex.: ${codigos[Math.floor(codigos.length / 2)].join(' / ')}`);
+  await pg.locator('.vencimentos button').nth(1).click(); await dormir(2500); await pg.locator('tr.atm').click(); await pg.locator('.detalhe').waitFor();
+  const [c, p] = await pg.locator('.gregas').evaluateAll(l => l.map(d => [...d.querySelectorAll('dd')].map(x => parseFloat(x.textContent.replace(/[^\d,-]/g, '').replace(',', '.')))));
+  assert.ok(c[0] > 1 && c[1] > 0.2 && c[1] < 0.8 && Math.abs(c[1] - p[1] - 1) < 0.002 && c[3] < 0, JSON.stringify([c, p])); ok(`gregas no ATM: vol ${c[0]}%, delta ${c[1]} / ${p[1]}`);
   await pg.screenshot({ path: join(TELAS, 'site-real.png') });
   assert.deepEqual(problemas, []); ok('sem erros de pagina');
 } catch (e) { falha = e; console.error('FALHA', e.message); }

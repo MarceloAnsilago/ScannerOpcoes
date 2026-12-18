@@ -80,3 +80,4 @@ Se `npm test` falhar com "reading 'config'", abra o terminal com a unidade em ma
 - Projeto gratuito do Supabase pausa após uma semana sem uso.
 - O botão **Uso** mostra tamanho do banco e mensagens do mês.
 - Histórico vem desligado. Para ligar o resumo por minuto: `update privado.config set historico_ativo = true, retencao_dias = 7;`
+- Gregas são calculadas no navegador (`web/src/lib/gregas.ts`). Quando a Selic mudar, atualize `CDI` nesse arquivo e publique o site.

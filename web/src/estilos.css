@@ -71,8 +71,12 @@ tbody .strike { font-weight: 600; font-size: 15px; position: relative; }
 .atm td, .atm th { border-block: 1px solid var(--atm); background: #1a2638; }
 .atm b { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font-size: 11px; line-height: 1; color: var(--atm); }
 .detalhe div { display: flex; justify-content: space-between; gap: 24px; padding: 6px 0; }
+.detalhe section { display: flex; gap: 36px; }
+.detalhe p { color: var(--fraco); font-size: 12px; text-align: left; padding-bottom: 6px; white-space: normal; }
+.detalhe p strong { color: var(--alerta); font-weight: 500; }
+.detalhe [title] { cursor: help; }
 .detalhe dl { display: grid; grid-template-columns: auto auto; gap: 2px 14px; text-align: left; }
-.detalhe dt { color: var(--fraco); } .detalhe dt:first-child { color: inherit; } .detalhe dd { color: var(--texto); }
+.detalhe dt { color: var(--fraco); } .detalhe .call dt:first-child, .detalhe .put dt:first-child { color: inherit; } .detalhe dd { color: var(--texto); }
 .vazio { margin: auto; padding: 24px; text-align: center; color: var(--fraco); display: grid; gap: 6px; }
 footer { padding: 7px 16px; color: var(--fraco); font-size: 12px; border-top: 1px solid var(--linha); }
 
@@ -89,7 +93,8 @@ footer { padding: 7px 16px; color: var(--fraco); font-size: 12px; border-top: 1p
   tbody td, tbody th { padding-block: 9px; }
   .detalhe td { white-space: normal; }
   .detalhe div { gap: 12px; font-size: 13px; }
-  .detalhe dl { flex: 1; min-width: 0; column-gap: 8px; align-content: start; }
+  .detalhe section { flex: 1; min-width: 0; flex-direction: column; gap: 8px; }
+  .detalhe dl { min-width: 0; grid-template-columns: 1fr auto; column-gap: 8px; align-content: start; }
   .detalhe dd { overflow-wrap: anywhere; }
   .spot span { white-space: nowrap; font-size: 13px; }
   .atm b { position: static; display: block; transform: none; margin-top: 2px; }

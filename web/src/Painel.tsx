@@ -32,6 +32,7 @@ export function Painel() {
   const pregao = mercado(agora, tick), encerrado = !simulado && pregao === 'FECHADO';
   const vivo = !encerrado && estaViva(ativoLinha, m.fonte, agora), quando = tick ? dataHora(tick) : '';
   const s = spread(ativoLinha);
+  const referencia = s && s.valor >= 0 ? (ativoLinha!.bid! + ativoLinha!.ask!) / 2 : spot;
   const origem = !m.fonte ? 'Sem dados' : simulado ? 'Simulador' : `${m.fonte.fonte} (corretora)`;
 
   const aviso = simulado || !m.linhas || !tick ? ''
@@ -89,7 +90,7 @@ export function Painel() {
         })}
       </nav>
 
-      {grade.length ? <Grade grade={grade} spot={spot} fonte={m.fonte} agora={agora} encerrado={encerrado} chave={`${ambiente}${m.ativo}${m.vencimento}`} />
+      {grade.length ? <Grade grade={grade} spot={spot} referencia={referencia} fonte={m.fonte} agora={agora} encerrado={encerrado} chave={`${ambiente}${m.ativo}${m.vencimento}`} />
         : m.carregando || m.ativo ? <p className="vazio">Carregando…</p>
         : <div className="vazio"><p>{simulado ? 'O simulador ainda não publicou nada.' : 'Nenhuma cotação real foi publicada ainda.'}</p>
             <p>Inicie o coletor no computador com o MetaTrader{simulado ? ', usando a fonte simulador' : ''}.{!simulado && ' Para conhecer a tela, use Simulado.'}</p></div>}

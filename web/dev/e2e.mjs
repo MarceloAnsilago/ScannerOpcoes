@@ -104,8 +104,11 @@ try {
   await pg.setViewportSize({ width: 390, height: 844 }); await pg.reload(); await pg.locator('tr.atm').waitFor(); await espera('canal', 'Ao vivo'); await dormir(800);
   assert.ok(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('.grade').scrollWidth <= innerWidth));
   await pg.locator('tr.atm').click(); await pg.locator('.detalhe').waitFor();
+  const gregas = await pg.locator('.gregas').evaluateAll(l => l.map(d => [...d.querySelectorAll('dd')].map(x => x.textContent)));
+  assert.ok(gregas.length === 2 && gregas[0].every(x => /\d/.test(x)) && gregas[1][1].startsWith('-'), JSON.stringify(gregas));
+  assert.ok(await pg.evaluate(() => document.querySelector('.grade').scrollWidth <= innerWidth));
   await pg.screenshot({ path: join(TELAS, 'celular-simulado.png') });
-  ok('celular: sem rolagem lateral e detalhe ao tocar');
+  ok('celular: sem rolagem lateral e detalhe com gregas ao tocar');
   await pg.setViewportSize({ width: 1360, height: 820 });
 
   sim.kill(); await sim.fim;
