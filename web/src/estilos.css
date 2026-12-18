@@ -1,7 +1,7 @@
 :root {
   color-scheme: dark;
   --fundo: #0d1215; --painel: #141b1f; --alto: #1c252a; --linha: #26323a; --texto: #e2e9ea; --fraco: #8fa0a6;
-  --call: #56b6c2; --put: #d59a6a; --atm: #a9c7ff; --ok: #5fc08d; --ruim: #e98179; --alerta: #e8b64c;
+  --call: #56b6c2; --put: #d59a6a; --atm: #a9c7ff; --strike: #ffe9a8; --strike-fundo: #2a3840; --ok: #5fc08d; --ruim: #e98179; --alerta: #e8b64c;
   font: 400 14px/1.35 'IBM Plex Sans Condensed', 'Arial Narrow', sans-serif;
   font-variant-numeric: tabular-nums;
   background: var(--fundo); color: var(--texto);
@@ -59,16 +59,18 @@ thead th { font-weight: 400; font-size: 12px; color: var(--fraco); padding: 4px 
 .call { color: var(--call); } .put { color: var(--put); }
 tbody td, tbody th { padding: 5px 10px; text-align: right; border-bottom: 1px solid #1a2328; white-space: nowrap; }
 tbody tr:hover td, tbody tr:hover th { background: var(--alto); }
+tbody tr:hover .strike { background: #354751; }
 .valor { display: inline-block; padding: 0 3px; margin: 0 -3px; border-radius: 2px; }
 .forte { font-weight: 500; font-size: 15px; }
 td.itm { background: #151e22; }
 .codigo, thead .codigo { text-align: left; }
 td.hora, td.spread { color: var(--fraco); }
 td.parada { color: #74868d; }
-.strike { background: var(--painel); text-align: right; }
-tbody .strike { font-weight: 600; font-size: 15px; position: relative; }
+.strike, thead .strike { background: var(--strike-fundo); color: var(--strike); text-align: right; }
+tbody .strike { font-weight: 600; font-size: 16px; position: relative; border-inline: 1px solid #40525c; border-bottom-color: #35454e; }
 .dist { background: var(--painel); color: var(--fraco); }
 .atm td, .atm th { border-block: 1px solid var(--atm); background: #1a2638; }
+tbody .atm .strike { background: #2f4a78; border-block-color: var(--atm); }
 .atm b { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font-size: 11px; line-height: 1; color: var(--atm); }
 .detalhe div { display: flex; justify-content: space-between; gap: 24px; padding: 6px 0; }
 .detalhe section { display: flex; gap: 36px; }
