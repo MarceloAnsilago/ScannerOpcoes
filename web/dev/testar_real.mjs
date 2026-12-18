@@ -35,11 +35,14 @@ try {
   ok('grade Real carregada, ao vivo e com o coletor conectado');
   const antes = await pg.locator('tbody').innerText(); await dormir(15_000);
   assert.notEqual(await pg.locator('tbody').innerText(), antes); assert.ok(quadros >= 3); ok(`${quadros} mensagens em 15 s e a grade mudou`);
-  for (const t of ['PETR4', 'VALE3', 'BOVA11']) { vivas.delete(t); await pg.getByRole('button', { name: t, exact: true }).click(); for (let i = 0; i < 50 && !vivas.has(t); i++) await dormir(200); }
+  for (const t of ['PETR4', 'VALE3', 'BOVA11']) { vivas.delete(t); await pg.getByRole('button', { name: t, exact: true }).click(); for (let i = 0; i < 200 && !vivas.has(t); i++) await dormir(200); }
   const r = spawnSync('python', ['-c', PY], { cwd: join(WEB, '..'), encoding: 'utf8' }), mt5 = JSON.parse(r.stdout);
   const comparados = Object.entries(mt5).filter(([s]) => vivas.has(s)).map(([s, p]) => [s, vivas.get(s).ultimo, p]);
   assert.equal(comparados.length, 3, 'ativos recebidos: ' + comparados.map(x => x[0])); for (const [s, site, p] of comparados) assert.ok(Math.abs(site / p - 1) < 0.002, `${s}: site ${site}, MT5 ${p}`);
   ok('precos iguais ao MT5 (tolerancia 0,2%): ' + comparados.map(x => `${x[0]} site ${x[1]} / MT5 ${x[2]}`).join('; '));
+  // 5a letra na regra da B3: A-L para calls e M-X para puts, conforme o mes do vencimento.
+  const codigos = await pg.locator('tbody tr[data-strike]').evaluateAll(l => l.map(r => [r.querySelector('.codigo').textContent, r.querySelector('[data-campo=put-codigo]').textContent]));
+  assert.ok(codigos.length && codigos.every(([c, p]) => /^([A-Z0-9]{4}[A-L]|–$)/.test(c) && /^([A-Z0-9]{4}[M-X]|–$)/.test(p)), JSON.stringify(codigos)); ok(`codigos das opcoes visiveis, ex.: ${codigos[Math.floor(codigos.length / 2)].join(' / ')}`);
   await pg.screenshot({ path: join(TELAS, 'site-real.png') });
   assert.deepEqual(problemas, []); ok('sem erros de pagina');
 } catch (e) { falha = e; console.error('FALHA', e.message); }

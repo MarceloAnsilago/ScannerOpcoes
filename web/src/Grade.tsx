@@ -39,14 +39,14 @@ export function Grade({ grade, spot, fonte, agora, chave, encerrado }: Props) {
       <table>
         <thead>
           <tr className="lados">
-            <th colSpan={3} className="extra" /><th colSpan={2} className="call">Calls</th>
+            <th colSpan={4} className="extra" /><th colSpan={2} className="call">Calls</th>
             <th colSpan={2}><button type="button" onClick={centralizar}>Centralizar</button></th>
-            <th colSpan={2} className="put">Puts</th><th colSpan={3} className="extra" />
+            <th colSpan={2} className="put">Puts</th><th colSpan={4} className="extra" />
           </tr>
           <tr>
-            <th className="extra">Hora</th><th className="extra">Último</th><th className="extra">Spread</th><th>Bid</th><th>Ask</th>
+            <th className="extra codigo">Opção</th><th className="extra">Hora</th><th className="extra">Último</th><th className="extra">Spread</th><th>Bid</th><th>Ask</th>
             <th className="strike">Strike</th><th className="dist">Dist.</th>
-            <th>Bid</th><th>Ask</th><th className="extra">Spread</th><th className="extra">Último</th><th className="extra">Hora</th>
+            <th>Bid</th><th>Ask</th><th className="extra">Spread</th><th className="extra">Último</th><th className="extra">Hora</th><th className="extra">Opção</th>
           </tr>
         </thead>
         <tbody>
@@ -56,6 +56,7 @@ export function Grade({ grade, spot, fonte, agora, chave, encerrado }: Props) {
               <Fragment key={s.strike}>
                 <tr ref={s.atm ? atm : undefined} className={s.atm ? 'atm' : undefined} data-strike={s.strike}
                   onClick={() => setAberto(a => a === s.strike ? null : s.strike)}>
+                  <td className={`extra codigo ${c}`} title={dica(s.call)}>{s.call?.simbolo ?? '–'}</td>
                   <td className={`extra hora ${c}`} title={dica(s.call)}>{hora(s.call?.tick_em, agora)}</td>
                   <td className={`extra ${c}`}><Valor v={s.call?.ultimo} /></td>
                   <td className={`extra spread ${c}`}><Spread l={s.call} /></td>
@@ -68,10 +69,11 @@ export function Grade({ grade, spot, fonte, agora, chave, encerrado }: Props) {
                   <td className={`extra spread ${p}`}><Spread l={s.put} /></td>
                   <td className={`extra ${p}`}><Valor v={s.put?.ultimo} /></td>
                   <td className={`extra hora ${p}`} title={dica(s.put)}>{hora(s.put?.tick_em, agora)}</td>
+                  <td className={`extra ${p}`} title={dica(s.put)} data-campo="put-codigo">{s.put?.simbolo ?? '–'}</td>
                 </tr>
                 {aberto === s.strike && (
                   <tr className="detalhe">
-                    <td colSpan={12}>
+                    <td colSpan={14}>
                       <div>
                         {[s.call, s.put].map((l, i) => (
                           <dl key={i} className={i ? 'put' : 'call'}>

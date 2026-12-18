@@ -62,6 +62,7 @@ tbody tr:hover td, tbody tr:hover th { background: var(--alto); }
 .valor { display: inline-block; padding: 0 3px; margin: 0 -3px; border-radius: 2px; }
 .forte { font-weight: 500; font-size: 15px; }
 td.itm { background: #151e22; }
+.codigo, thead .codigo { text-align: left; }
 td.hora, td.spread { color: var(--fraco); }
 td.parada { color: #74868d; }
 .strike { background: var(--painel); text-align: right; }
