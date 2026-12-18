@@ -80,7 +80,7 @@ def main(argv=None) -> None:
         while time.time() < fim:
             # A cada novo dia refaz a selecao com precos e vencimentos atuais.
             dia = dia_servidor(fonte)
-            nomes, itens = preparar(fonte, a.vencimentos or 4, a.strikes or (12 if real else 15))
+            nomes, itens = preparar(fonte, a.vencimentos or 4, a.strikes or (19 if real else 15))
             coletor = Coletor(fonte, fila, nomes, a.fonte, agora_ms=fonte.relogio.agora_ms if real else None)
             d = Despachante(coletor, destino, itens, intervalo=a.intervalo_envio)
             coletor.ciclo()
